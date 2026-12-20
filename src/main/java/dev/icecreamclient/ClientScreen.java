@@ -13,7 +13,7 @@ import java.util.List;
 public class ClientScreen extends Screen {
 
     private static final int PANEL_W = 320;
-    private static final int PANEL_H = 250;
+    private static final int PANEL_H = 285;
 
     private int left, top;
 
@@ -38,8 +38,15 @@ public class ClientScreen extends Screen {
             b.setMessage(label("Artificial Light Finder", IceCreamClient.lightFinder));
         }).bounds(left + 10, top + 52, PANEL_W - 20, 20).build();
 
+        Button storage = Button.builder(label("Storage ESP (chests/ender/shulkers)", IceCreamClient.storageEsp), b -> {
+            IceCreamClient.storageEsp = !IceCreamClient.storageEsp;
+            IceCreamClient.forceScan = true;
+            b.setMessage(label("Storage ESP (chests/ender/shulkers)", IceCreamClient.storageEsp));
+        }).bounds(left + 10, top + 76, PANEL_W - 20, 20).build();
+
         addRenderableWidget(base);
         addRenderableWidget(light);
+        addRenderableWidget(storage);
     }
 
     private static Component label(String name, boolean on) {
@@ -64,7 +71,7 @@ public class ClientScreen extends Screen {
         g.fill(left, top, left + PANEL_W, top + 20, 0xCC1E5BD6);
         g.drawString(this.font, "Icecream Client", left + 8, top + 6, 0xFFFFFFFF);
 
-        int y = top + 80;
+        int y = top + 106;
         Minecraft mc = Minecraft.getInstance();
         BlockPos me = mc.player != null ? mc.player.blockPosition() : BlockPos.ZERO;
 
@@ -94,7 +101,7 @@ public class ClientScreen extends Screen {
         }
         List<IceCreamClient.Hit> sorted = hits.stream()
                 .sorted(Comparator.comparingDouble(h -> h.pos().distSqr(me)))
-                .limit(6).toList();
+                .limit(5).toList();
         for (IceCreamClient.Hit h : sorted) {
             BlockPos p = h.pos();
             int dist = (int) Math.sqrt(p.distSqr(me));

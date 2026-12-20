@@ -8,6 +8,7 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.*;
@@ -21,15 +22,23 @@ import java.util.List;
 
 public class IceCreamClient implements ClientModInitializer {
 
-    public record Hit(BlockPos pos, int value) {}
+    public static final String MOD_ID = "icecreamclient";
+
+    /** A suspected base: representative position, score, and the bounding box of its key blocks. */
+    public record Hit(BlockPos pos, int value, BlockPos min, BlockPos max) {}
+
+    /** One storage block to highlight, with its color (0..1). */
+    public record StorageBox(BlockPos pos, float r, float g, float b) {}
 
     // Module toggles
     public static boolean baseFinder = false;
     public static boolean lightFinder = false;
+    public static boolean storageEsp = false;
 
     // Latest results (replaced wholesale each scan)
     public static volatile List<Hit> baseHits = List.of();
     public static volatile List<Hit> lightHits = List.of();
+    public static volatile List<StorageBox> storageBoxes = List.of();
     public static volatile boolean lightUnavailable = false;
 
     public static boolean forceScan = false;
@@ -37,6 +46,7 @@ public class IceCreamClient implements ClientModInitializer {
     // Tunables
     private static final int BASE_SCORE_THRESHOLD = 6; // weighted storage/utility blocks per chunk
     private static final int LIGHT_MIN_PER_CHUNK = 2;  // min dark-area light sources per chunk
+    private static final int MAX_STORAGE_BOXES = 1500;
     private static final int SCAN_INTERVAL_TICKS = 40;
 
     private static KeyMapping menuKey;
@@ -44,8 +54,10 @@ public class IceCreamClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        KeyMapping.Category category = KeyMapping.Category.register(
+                Identifier.fromNamespaceAndPath(MOD_ID, "main"));
         menuKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
-                "key.icecreamclient.menu", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_0, KeyMapping.Category.MISC));
+                "key.icecreamclient.menu", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_0, category));
 
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             while (menuKey.consumeClick()) {
@@ -54,17 +66,21 @@ public class IceCreamClient implements ClientModInitializer {
             }
             tick(mc);
         });
+
+        new Esp().register();
     }
 
     private static void tick(Minecraft mc) {
         if (mc.level == null || mc.player == null) {
             baseHits = List.of();
             lightHits = List.of();
+            storageBoxes = List.of();
             return;
         }
         if (!baseFinder) baseHits = List.of();
         if (!lightFinder) lightHits = List.of();
-        if (!baseFinder && !lightFinder) return;
+        if (!storageEsp) storageBoxes = List.of();
+        if (!baseFinder && !lightFinder && !storageEsp) return;
 
         if (!forceScan && ++timer % SCAN_INTERVAL_TICKS != 0) return;
         forceScan = false;
@@ -81,6 +97,7 @@ public class IceCreamClient implements ClientModInitializer {
 
         List<Hit> bases = new ArrayList<>();
         List<Hit> lights = new ArrayList<>();
+        List<StorageBox> storage = new ArrayList<>();
 
         for (int cx = pcx - r; cx <= pcx + r; cx++) {
             for (int cz = pcz - r; cz <= pcz + r; cz++) {
@@ -88,24 +105,33 @@ public class IceCreamClient implements ClientModInitializer {
                 if (chunk == null) continue;
                 if (baseFinder) scanBase(chunk, bases);
                 if (lightFinder && skyLight) scanLights(level, chunk, cx, cz, lights);
+                if (storageEsp) scanStorage(chunk, storage);
             }
         }
         if (baseFinder) baseHits = bases;
         if (lightFinder) lightHits = lights;
+        if (storageEsp) storageBoxes = storage;
     }
 
     // ---- Base finder: weight player-type block entities per chunk ----
     private static void scanBase(LevelChunk chunk, List<Hit> out) {
         int score = 0;
         BlockPos rep = null;
+        int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE;
+        int maxX = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
         for (BlockEntity be : chunk.getBlockEntities().values()) {
             int w = weight(be);
             if (w > 0) {
                 score += w;
-                if (rep == null) rep = be.getBlockPos();
+                BlockPos p = be.getBlockPos();
+                if (rep == null) rep = p;
+                minX = Math.min(minX, p.getX()); minY = Math.min(minY, p.getY()); minZ = Math.min(minZ, p.getZ());
+                maxX = Math.max(maxX, p.getX()); maxY = Math.max(maxY, p.getY()); maxZ = Math.max(maxZ, p.getZ());
             }
         }
-        if (rep != null && score >= BASE_SCORE_THRESHOLD) out.add(new Hit(rep, score));
+        if (rep != null && score >= BASE_SCORE_THRESHOLD) {
+            out.add(new Hit(rep, score, new BlockPos(minX, minY, minZ), new BlockPos(maxX, maxY, maxZ)));
+        }
     }
 
     private static int weight(BlockEntity be) {
@@ -116,6 +142,24 @@ public class IceCreamClient implements ClientModInitializer {
                 || be instanceof AbstractFurnaceBlockEntity || be instanceof HopperBlockEntity
                 || be instanceof DispenserBlockEntity) return 1;
         return 0;
+    }
+
+    // ---- Storage search: chests, trapped chests, ender chests, barrels, shulker boxes ----
+    private static void scanStorage(LevelChunk chunk, List<StorageBox> out) {
+        for (BlockEntity be : chunk.getBlockEntities().values()) {
+            if (out.size() >= MAX_STORAGE_BOXES) return;
+            float[] c = storageColor(be);
+            if (c != null) out.add(new StorageBox(be.getBlockPos(), c[0], c[1], c[2]));
+        }
+    }
+
+    private static float[] storageColor(BlockEntity be) {
+        if (be instanceof TrappedChestBlockEntity) return new float[]{1.0f, 0.25f, 0.25f}; // before ChestBlockEntity
+        if (be instanceof ChestBlockEntity)        return new float[]{1.0f, 0.67f, 0.0f};
+        if (be instanceof EnderChestBlockEntity)   return new float[]{0.67f, 0.25f, 1.0f};
+        if (be instanceof BarrelBlockEntity)       return new float[]{0.55f, 0.35f, 0.16f};
+        if (be instanceof ShulkerBoxBlockEntity)   return new float[]{1.0f, 0.47f, 0.8f};
+        return null;
     }
 
     // ---- Artificial light finder: light blocks with zero sky light ----
@@ -139,7 +183,7 @@ public class IceCreamClient implements ClientModInitializer {
                         }
                     }
         }
-        if (rep != null && count >= LIGHT_MIN_PER_CHUNK) out.add(new Hit(rep, count));
+        if (rep != null && count >= LIGHT_MIN_PER_CHUNK) out.add(new Hit(rep, count, rep, rep));
     }
 
     private static boolean isLightBlock(BlockState s) {
