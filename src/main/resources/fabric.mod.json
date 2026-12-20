@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "icecreamclient",
+  "version": "${version}",
+  "name": "Icecream Client",
+  "description": "Client-side utility menu (press 0).",
+  "authors": ["you"],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["dev.icecreamclient.IceCreamClient"]
+  },
+  "depends": {
+    "fabricloader": ">=0.18.1",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
