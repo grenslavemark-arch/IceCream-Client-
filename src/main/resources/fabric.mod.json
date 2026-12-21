@@ -2,11 +2,12 @@
   "schemaVersion": 1,
   "id": "icecreamclient",
   "version": "${version}",
-  "name": "Icecream Client",
+  "name": "Ice-Cream Client",
   "description": "Client-side utility menu (press 0).",
   "authors": ["you"],
   "license": "MIT",
   "environment": "client",
+  "mixins": ["icecreamclient.mixins.json"],
   "entrypoints": {
     "client": ["dev.icecreamclient.IceCreamClient"]
   },

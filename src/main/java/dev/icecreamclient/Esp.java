@@ -21,6 +21,8 @@ import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
@@ -54,6 +56,8 @@ public class Esp {
 
     private static final float STORAGE_ALPHA = 0.35f;
     private static final float BASE_ALPHA = 0.16f;
+    private static final float UNDERGROUND_ALPHA = 0.25f;
+    private static final float PLAYER_ALPHA = 0.25f;
     private static final int BASE_PADDING = 2; // blocks of margin around a base's key blocks
 
     public void register() {
@@ -76,15 +80,20 @@ public class Esp {
             for (IceCreamClient.Hit h : IceCreamClient.baseHits) {
                 BlockPos a = h.min();
                 BlockPos b = h.max();
+                // Pink = potential underground base, blue = surface base
+                float r = h.underground() ? 1.0f : 0.2f;
+                float g = h.underground() ? 0.4f : 0.6f;
+                float bl = h.underground() ? 0.75f : 1.0f;
+                float alpha = h.underground() ? UNDERGROUND_ALPHA : BASE_ALPHA;
                 addBox(matrices.last().pose(),
                         a.getX() - BASE_PADDING, a.getY() - BASE_PADDING, a.getZ() - BASE_PADDING,
                         b.getX() + 1 + BASE_PADDING, b.getY() + 1 + BASE_PADDING, b.getZ() + 1 + BASE_PADDING,
-                        0.2f, 0.6f, 1.0f, BASE_ALPHA);
+                        r, g, bl, alpha);
             }
         }
 
         // Storage blocks (colored per type)
-        if (IceCreamClient.storageEsp) {
+        if (IceCreamClient.storageEsp || IceCreamClient.spawnerEsp) {
             for (IceCreamClient.StorageBox s : IceCreamClient.storageBoxes) {
                 BlockPos p = s.pos();
                 float e = 0.002f;
@@ -92,6 +101,18 @@ public class Esp {
                         p.getX() - e, p.getY() - e, p.getZ() - e,
                         p.getX() + 1 + e, p.getY() + 1 + e, p.getZ() + 1 + e,
                         s.r(), s.g(), s.b(), STORAGE_ALPHA);
+            }
+        }
+
+        // Other players (cyan)
+        if (IceCreamClient.playerEsp) {
+            for (Player p : mc.level.players()) {
+                if (p == mc.player) continue;
+                AABB bb = p.getBoundingBox();
+                addBox(matrices.last().pose(),
+                        (float) bb.minX, (float) bb.minY, (float) bb.minZ,
+                        (float) bb.maxX, (float) bb.maxY, (float) bb.maxZ,
+                        0.3f, 1.0f, 1.0f, PLAYER_ALPHA);
             }
         }
 
