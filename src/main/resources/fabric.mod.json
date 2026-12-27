@@ -1,20 +1,11 @@
 {
   "schemaVersion": 1,
-  "id": "icecreamclient",
-  "version": "${version}",
-  "name": "Ice-Cream Client",
-  "description": "Client-side utility menu (press 0).",
-  "authors": ["you"],
-  "license": "MIT",
+  "id": "icecream-client",
+  "version": "1.0.0",
+  "name": "IceCream Client",
+  "description": "A tiny HUD showing FPS and coordinates.",
   "environment": "client",
-  "mixins": ["icecreamclient.mixins.json"],
-  "entrypoints": {
-    "client": ["dev.icecreamclient.IceCreamClient"]
-  },
-  "depends": {
-    "fabricloader": ">=0.18.1",
-    "minecraft": "~1.21.11",
-    "java": ">=21",
-    "fabric-api": "*"
-  }
+  "entrypoints": { "client": ["icecream.IceCreamClient"] },
+  "depends": { "fabricloader": ">=0.20.1", "minecraft": "1.21.11", "fabric-api": "*" },
+  "recommends": { "sodium": "*", "sodium-extra": "*", "badoptimizations": "*", "appleskin": "*", "mousetweaks": "*" }
 }
