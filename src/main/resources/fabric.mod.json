@@ -1,11 +1,23 @@
 {
   "schemaVersion": 1,
-  "id": "icecream-client",
+  "id": "xenclient",
   "version": "1.0.0",
-  "name": "IceCream Client",
-  "description": "A tiny HUD showing FPS and coordinates.",
+  "name": "Xen Client",
+  "description": "A lightweight HUD and quality-of-life client.",
   "environment": "client",
-  "entrypoints": { "client": ["icecream.IceCreamClient"] },
-  "depends": { "fabricloader": ">=0.20.1", "minecraft": "1.21.11", "fabric-api": "*" },
-  "recommends": { "sodium": "*", "sodium-extra": "*", "badoptimizations": "*", "appleskin": "*", "mousetweaks": "*" }
+  "entrypoints": {
+    "client": [
+      "dev.xen.XenClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.2",
+    "java": ">=25",
+    "fabric-api": "*"
+  },
+  "icon": "assets/xenclient/icon.png",
+  "mixins": [
+    "xenclient.mixins.json"
+  ]
 }

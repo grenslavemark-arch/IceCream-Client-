@@ -1,0 +1,9 @@
+{
+  "key.xenclient.esp": "Toggle Player ESP",
+  "key.category.xenclient.general": "Xen Client",
+  "key.xenclient.hud": "Toggle HUD",
+  "key.xenclient.sprint": "Toggle Auto Sprint",
+  "key.xenclient.menu": "Open Menu",
+  "key.xenclient.freecam": "Toggle Freecam",
+  "key.xenclient.fullbright": "Toggle Fullbright"
+}

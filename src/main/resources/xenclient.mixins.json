@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "dev.xen.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": ["EntityMixin", "MinecraftMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

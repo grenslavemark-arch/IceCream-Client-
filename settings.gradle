@@ -4,4 +4,4 @@ pluginManagement {
         gradlePluginPortal()
     }
 }
-rootProject.name = 'icecream-client'
+rootProject.name = 'XenClient'
